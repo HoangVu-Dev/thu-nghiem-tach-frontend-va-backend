@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web App Kết Nối Google Sheets</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; }
+    input, textarea, button { width: 100%; padding: 10px; margin: 8px 0; box-sizing: border-box; }
+    button { background: #0b57d0; color: white; border: none; cursor: pointer; font-weight: bold; }
+    button:disabled { background: #ccc; }
+    .item { border-bottom: 1px solid #eee; padding: 8px 0; }
+  </style>
+</head>
+<body>
+
+  <h2>Gửi thông tin lên Google Sheets</h2>
+  <form id="myForm">
+    <input type="text" id="name" placeholder="Nhập họ tên" required>
+    <textarea id="message" placeholder="Nhập nội dung" required></textarea>
+    <button type="submit" id="submitBtn">Gửi dữ liệu</button>
+  </form>
+  <p id="status"></p>
+
+  <hr>
+  <h3>Dữ liệu đã lưu trên Sheet</h3>
+  <button onclick="loadData()" style="background:#188038;">Tải lại danh sách</button>
+  <div id="list">Đang tải...</div>
+
+  <script>
+    // DÁN LINK WEB APP (/exec) CỦA BẠN VÀO ĐÂY
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwZcDbDmQ9G8dP-bMdMkByHUtzXu2t-VVXZYSsPnE85Hnu4I_zkTqhKQH2mVxa1EtYd7g/exec';
+
+    // 1. Xử lý gửi dữ liệu (POST)
+    document.getElementById('myForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const status = document.getElementById('status');
+      
+      btn.disabled = true;
+      status.innerText = 'Đang gửi...';
+
+      const data = {
+        name: document.getElementById('name').value,
+        message: document.getElementById('message').value
+      };
+
+      // Dùng text/plain để tránh lỗi CORS preflight của trình duyệt với Apps Script
+      fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(data)
+      })
+      .then(res => res.json())
+      .then(result => {
+        status.innerText = result.message;
+        document.getElementById('myForm').reset();
+        loadData(); // Tải lại danh sách sau khi gửi xong
+      })
+      .catch(err => {
+        status.innerText = 'Có lỗi xảy ra: ' + err;
+      })
+      .finally(() => {
+        btn.disabled = false;
+      });
+    });
+
+    // 2. Xử lý lấy dữ liệu hiển thị (GET)
+    function loadData() {
+      const listDiv = document.getElementById('list');
+      listDiv.innerHTML = 'Đang tải dữ liệu...';
+
+      fetch(SCRIPT_URL)
+        .then(res => res.json())
+        .then(result => {
+          if (result.status === 'success') {
+            listDiv.innerHTML = result.data.map(row => 
+              `<div class="item"><strong>${row[1] || ''}:</strong> ${row[2] || ''}</div>`
+            ).join('');
+          }
+        })
+        .catch(err => {
+          listDiv.innerText = 'Lỗi tải dữ liệu: ' + err;
+        });
+    }
+
+    // Tự động tải danh sách khi mở trang
+    loadData();
+  </script>
+</body>
+</html>
